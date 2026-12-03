@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sand">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Flow — Personal Finance Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">PF</div>
+        <div class="brand-meta">
+          <h1 id="brandTitle">Pocket Flow</h1>
+          <span id="brandSubtitle">India · INR</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" data-view="transactions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Transactions
+        </button>
+        <button class="nav-item" data-view="import">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          CSV Import
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Analytics
+        </button>
+        <button class="nav-item" data-view="budgets">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Budgets
+        </button>
+        <button class="nav-item" data-view="insights">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          Insights
+        </button>
+        <button class="nav-item" data-view="analyst">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          AI Analyst
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill" id="demoBadge" style="display:none;">FICTIONAL DEMO DATA ACTIVE</div>
+        <div style="font-size:11.5px;color:var(--text-muted);text-align:center;">Stored locally in this browser</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
+          <h2 class="page-title" id="pageTitle">Overview</h2>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="topImportCsvBtn">Import CSV</button>
+          <button class="btn btn-primary" id="topAddTxBtn">+ Add Transaction</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- OVERVIEW -->
+        <section class="view-section active" id="view-overview">
+          <div class="filter-bar">
+            <div class="pill-group" id="overviewPeriodPills">
+              <button class="pill-btn active" data-period="this_month">This month</button>
+              <button class="pill-btn" data-period="last_30">Last 30 days</button>
+              <button class="pill-btn" data-period="this_quarter">This quarter</button>
+              <button class="pill-btn" data-period="this_year">This year</button>
+              <button class="pill-btn" data-period="all_time">All time</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Net Cash Flow</div>
+              <div class="kpi-value num" id="kpiNetCashFlow">₹0.00</div>
+              <div class="kpi-sub">Income minus expenses</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Income</div>
+              <div class="kpi-value num" id="kpiIncome" style="color:var(--income);">₹0.00</div>
+              <div class="kpi-sub">Allowance, returns &amp; other income</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Expenses</div>
+              <div class="kpi-value num" id="kpiExpenses" style="color:var(--expense);">₹0.00</div>
+              <div class="kpi-sub">Transfers excluded</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Savings Rate</div>
+              <div class="kpi-value num" id="kpiSavingsRate">0.0%</div>
+              <div class="kpi-sub" id="kpiSavingsSub">Add income to compute savings rate</div>
+            </div>
+          </div>
+
+          <div class="observation-banner">
+            <strong>Spending Observation:</strong>
+            <span id="overviewObservation">Loading observation...</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Monthly Income vs Expenses</div>
+              </div>
+              <div class="chart-box"><canvas id="chartOverviewMonthly"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Expense Breakdown by Category</div>
+              </div>
+              <div class="chart-box"><canvas id="chartOverviewCategory"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Recent Transactions</div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Date</th><th>Description</th><th>Category</th><th class="text-right">Amount</th></tr>
+                  </thead>
+                  <tbody id="overviewRecentBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Monthly Budget Progress</div>
+              </div>
+              <div id="overviewBudgetList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS -->
+        <section class="view-section" id="view-transactions">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Add Transaction</div>
+                <div class="card-subtitle">Record income, expenses, or transfers between accounts (amounts stored as positive numbers)</div>
+              </div>
+            </div>
+            <form id="txForm">
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="txDate">Date</label>
+                  <input class="input" type="date" id="txDate" required />
+                </div>
+                <div>
+                  <label class="field-label" for="txType">Type</label>
+                  <select class="select" id="txType">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                    <option value="transfer">Transfer</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="txAmount">Amount</label>
+                  <input class="input" type="number" step="0.01" min="0.01" id="txAmount" placeholder="0.00" required />
+                </div>
+                <div>
+                  <label class="field-label" for="txCategory">Category</label>
+                  <select class="select" id="txCategory"></select>
+                </div>
+                <div id="txAccountWrap">
+                  <label class="field-label" for="txAccount">Account</label>
+                  <select class="select" id="txAccount"></select>
+                </div>
+                <div id="txToAccountWrap" style="display:none;">
+                  <label class="field-label" for="txToAccount">To Account</label>
+                  <select class="select" id="txToAccount"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="txDesc">Description</label>
+                  <input class="input" type="text" id="txDesc" placeholder="e.g., DMart Groceries" required />
+                </div>
+                <div>
+                  <label class="field-label" for="txNotes">Notes (Optional)</label>
+                  <input class="input" type="text" id="txNotes" placeholder="Optional note" />
+                </div>
+              </div>
+              <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+                <button class="btn btn-primary" type="submit">Save Transaction</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="filter-bar">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;">
+                <input class="input" style="max-width:240px;" type="search" id="txSearch" placeholder="Search description, notes, ref..." />
+                <select class="select" style="max-width:170px;" id="filterType">
+                  <option value="all">All Types</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                  <option value="transfer">Transfer</option>
+                </select>
+                <select class="select" style="max-width:180px;" id="filterCategory"></select>
+                <select class="select" style="max-width:180px;" id="filterAccount"></select>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="txCountLabel" style="font-size:12.5px;color:var(--text-muted);">0 transactions</span>
+                <button class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Date</th><th>Description</th><th>Type</th><th>Category</th><th>Account</th><th class="text-right">Amount</th><th class="text-right">Action</th></tr>
+                </thead>
+                <tbody id="txTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- CSV IMPORT -->
+        <section class="view-section" id="view-import">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Import Bank Statement CSV</div>
+                <div class="card-subtitle">Map columns from any bank format, validate dates &amp; amounts, detect duplicates, and review before saving</div>
+              </div>
+              <button class="btn btn-secondary" id="loadSampleCsvBtn">Load Sample CSV</button>
+            </div>
+            <div class="dropzone" id="csvDropzone">
+              <p style="font-weight:600;">Drop a CSV statement here or click to browse</p>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">Supports separate Debit/Credit columns or single signed Amount column</p>
+              <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+            </div>
+          </div>
+
+          <div class="card" id="csvMappingPanel" style="display:none;margin-bottom:18px;">
+            <div class="card-header">
+              <div class="card-title">Step 1: Map CSV Columns</div>
+            </div>
+            <div class="form-grid">
+              <div><label class="field-label" for="mapDate">Transaction Date *</label><select class="select" id="mapDate"></select></div>
+              <div><label class="field-label" for="mapDesc">Description *</label><select class="select" id="mapDesc"></select></div>
+              <div><label class="field-label" for="mapDebit">Debit</label><select class="select" id="mapDebit"></select></div>
+              <div><label class="field-label" for="mapCredit">Credit</label><select class="select" id="mapCredit"></select></div>
+              <div><label class="field-label" for="mapAmount">Amount (if single col)</label><select class="select" id="mapAmount"></select></div>
+              <div><label class="field-label" for="mapBalance">Balance</label><select class="select" id="mapBalance"></select></div>
+              <div><label class="field-label" for="mapRef">Reference Number</label><select class="select" id="mapRef"></select></div>
+              <div><label class="field-label" for="mapAccount">Account Name Col</label><select class="select" id="mapAccount"></select></div>
+              <div><label class="field-label" for="csvDefaultAccount">Fallback Account</label><select class="select" id="csvDefaultAccount"></select></div>
+            </div>
+          </div>
+
+          <div class="card" id="csvPreviewPanel" style="display:none;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Step 2: Review Before Saving</div>
+                <div class="card-subtitle" id="csvStatsSummary"></div>
+              </div>
+              <button class="btn btn-primary" id="csvSaveImportBtn">Import Selected Rows</button>
+            </div>
+            <div class="table-wrap" style="margin-bottom:16px;">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Import</th><th>Date</th><th>Description</th><th>Type</th><th>Auto-Category</th><th>Account</th><th class="text-right">Amount</th></tr>
+                </thead>
+                <tbody id="csvPreviewBody"></tbody>
+              </table>
+            </div>
+            <div>
+              <div class="card-title" style="font-size:13px;margin-bottom:6px;">Skipped / Invalid Rows</div>
+              <ul id="csvSkippedList" style="padding-left:20px;font-size:12.5px;color:var(--text-secondary);"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section class="view-section" id="view-analytics">
+          <div class="filter-bar">
+            <select class="select" id="analyticsPeriodSelect" style="max-width:200px;">
+              <option value="all_time">All time</option>
+              <option value="this_year">This year</option>
+              <option value="this_quarter">This quarter</option>
+              <option value="last_30">Last 30 days</option>
+              <option value="this_month">This month</option>
+            </select>
+          </div>
+          <div class="kpi-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));">
+            <div class="kpi-card"><div class="kpi-label">Total Income</div><div class="kpi-value num" id="anIncome">₹0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Expenditure</div><div class="kpi-value num" id="anExpenses">₹0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Net Cash Flow</div><div class="kpi-value num" id="anNetCashFlow">₹0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Savings Amount</div><div class="kpi-value num" id="anSavings">₹0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Savings Rate</div><div class="kpi-value num" id="anSavingsRate">0%</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="card-header"><div class="card-title">Expense Distribution</div></div><div class="chart-box"><canvas id="chartAnDist"></canvas></div></div>
+            <div class="card"><div class="card-header"><div class="card-title">Monthly Income vs Expenditure</div></div><div class="chart-box"><canvas id="chartAnMonthly"></canvas></div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="card-header"><div class="card-title">Category-Wise Spending Trends</div></div><div class="chart-box"><canvas id="chartAnCatTrend"></canvas></div></div>
+            <div class="card"><div class="card-header"><div class="card-title">Spending Over Time</div></div><div class="chart-box"><canvas id="chartAnSpendOverTime"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Largest Spending Categories</div></div>
+            <div class="chart-box"><canvas id="chartAnLargest"></canvas></div>
+          </div>
+        </section>
+
+        <!-- BUDGETS -->
+        <section class="view-section" id="view-budgets">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Set Monthly Category Budget</div>
+                <div class="card-subtitle">Default limits are marked as Example Limits until you customize them</div>
+              </div>
+            </div>
+            <form id="budgetForm" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+              <div style="flex:1;min-width:180px;">
+                <label class="field-label" for="budgetCategoryInput">Category</label>
+                <select class="select" id="budgetCategoryInput"></select>
+              </div>
+              <div style="flex:1;min-width:180px;">
+                <label class="field-label" for="budgetLimitInput">Monthly Limit</label>
+                <input class="input" type="number" step="1" min="1" id="budgetLimitInput" placeholder="e.g., 4000" required />
+              </div>
+              <button class="btn btn-primary" type="submit">Save Budget</button>
+            </form>
+          </div>
+          <div class="grid-3" id="budgetsGrid"></div>
+        </section>
+
+        <!-- INSIGHTS -->
+        <section class="view-section" id="view-insights">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <div class="card-title">A. Category Trends (This Month vs All Time)</div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Category</th><th class="text-right">This Month</th><th class="text-right">All Time</th><th class="text-right">Share of Spend</th></tr>
+                </thead>
+                <tbody id="insightsTrendBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">B. Potential Recurring Payments</div>
+                  <div class="card-subtitle">Pattern-based heuristics (not confirmed subscriptions)</div>
+                </div>
+              </div>
+              <div id="insightsRecurringList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">C. Unusual Spending Observations</div>
+                  <div class="card-subtitle">Statistical outliers vs category average (not fraud detection)</div>
+                </div>
+              </div>
+              <div id="insightsUnusualList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AI ANALYST -->
+        <section class="view-section" id="view-analyst">
+          <div class="grid-2" style="grid-template-columns: 2fr 1fr;">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">AI Financial Analyst</div>
+                  <div class="card-subtitle">Works offline with real calculated figures; optional external AI integration</div>
+                </div>
+                <span class="badge badge-neutral" id="aiStatusBadge">Local Engine Active (No API Key)</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip-btn analyst-chip">Where did most of my money go this month?</button>
+                <button class="chip-btn analyst-chip">How much did I save this month?</button>
+                <button class="chip-btn analyst-chip">Which categories are exceeding my budgets?</button>
+                <button class="chip-btn analyst-chip">What are my recurring expenses?</button>
+                <button class="chip-btn analyst-chip">Has my spending increased compared with previous months?</button>
+                <button class="chip-btn analyst-chip">What can I improve in my monthly budget?</button>
+              </div>
+              <div class="chat-box" id="analystChatBox"></div>
+              <form id="analystForm" style="display:flex;gap:8px;">
+                <input class="input" type="text" id="analystInput" placeholder="Ask a question about your finances..." />
+                <button class="btn btn-primary" type="submit">Ask</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Optional AI Provider</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div>
+                  <label class="field-label" for="aiProviderSelect">Provider</label>
+                  <select class="select" id="aiProviderSelect">
+                    <option value="openai">OpenAI</option>
+                    <option value="grok">Grok by xAI</option>
+                    <option value="gemini">Google Gemini</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="aiModelInput">Model Identifier</label>
+                  <input class="input" type="text" id="aiModelInput" value="gpt-4o-mini" />
+                </div>
+                <div>
+                  <label class="field-label" for="aiApiKeyInput">API Key (Tab Memory Only)</label>
+                  <input class="input" type="password" id="aiApiKeyInput" placeholder="Never saved to localStorage" autocomplete="off" />
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-primary" type="button" id="aiConnectBtn" style="flex:1;">Connect</button>
+                  <button class="btn btn-secondary" type="button" id="aiDisconnectBtn">Disconnect</button>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-secondary);background:var(--bg-surface-alt);padding:10px;border-radius:8px;line-height:1.45;">
+                  <strong>Privacy &amp; Security:</strong> Your key stays in active tab memory only and is never saved to <code>localStorage</code>. Direct browser calls expose the key to the active browser environment and are not equivalent to a secure backend. Only your question and aggregated summaries (no raw rows or merchant names) are sent. Provider charges and privacy policies apply.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view-section" id="view-settings">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Personalisation &amp; Appearance</div></div>
+              <div class="form-grid">
+                <div><label class="field-label" for="settingAppName">Application Name</label><input class="input" id="settingAppName" /></div>
+                <div><label class="field-label" for="settingCountry">Country</label><input class="input" id="settingCountry" /></div>
+                <div>
+                  <label class="field-label" for="settingCurrency">Display Currency</label>
+                  <select class="select" id="settingCurrency">
+                    <option value="INR">India — INR (₹)</option>
+                    <option value="USD">United States — USD ($)</option>
+                    <option value="GBP">United Kingdom — GBP (£)</option>
+                    <option value="EUR">Eurozone — EUR (€)</option>
+                    <option value="JPY">Japan — JPY (¥)</option>
+                    <option value="AUD">Australia — AUD (A$)</option>
+                    <option value="CAD">Canada — CAD (C$)</option>
+                    <option value="SGD">Singapore — SGD (S$)</option>
+                    <option value="AED">UAE — AED</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="settingTheme">Colour Theme</label>
+                  <select class="select" id="settingTheme">
+                    <option value="sand">Sand (Warm Neutral)</option>
+                    <option value="sage">Sage (Calm Green)</option>
+                    <option value="ocean">Ocean (Crisp Blue)</option>
+                    <option value="lavender">Lavender (Soft Violet)</option>
+                    <option value="midnight">Midnight (Dark Mode)</option>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-top:12px;display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" id="settingMultiAccount" />
+                <label for="settingMultiAccount" style="font-size:13px;">Enable multi-account tracking</label>
+              </div>
+              <div style="margin-top:14px;">
+                <button class="btn btn-primary" id="saveSettingsBtn">Save Preferences</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Accounts &amp; Categories</div></div>
+              <div style="margin-bottom:14px;">
+                <label class="field-label">Accounts</label>
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
+                  <input class="input" id="newAccountInput" placeholder="New account name..." />
+                  <button class="btn btn-secondary" id="addAccountBtn">Add</button>
+                </div>
+                <div id="settingsAccountsList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              </div>
+              <div>
+                <label class="field-label">Categories (customizable)</label>
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
+                  <input class="input" id="newCategoryInput" placeholder="New category name..." />
+                  <button class="btn btn-secondary" id="addCategoryBtn">Add</button>
+                </div>
+                <div id="settingsCategoriesList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Data Backup &amp; Reports</div></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                <button class="btn btn-secondary" id="exportJsonBtn">Export JSON Backup</button>
+                <button class="btn btn-secondary" id="importJsonBtn">Restore JSON Backup</button>
+                <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+                <button class="btn btn-secondary" id="settingsCsvExportBtn">Export Full CSV</button>
+                <button class="btn btn-secondary" id="exportPdfBtn">Monthly Report (PDF)</button>
+                <button class="btn btn-secondary" id="exportTxtBtn">Monthly Report (TXT)</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="btn btn-secondary" id="restoreDemoBtn">Restore Fictional Demo Data</button>
+                <button class="btn btn-danger" id="clearWorkspaceBtn">Clear Workspace</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Storage &amp; Privacy Limitations</div></div>
+              <ul style="padding-left:18px;font-size:12.5px;color:var(--text-secondary);line-height:1.6;">
+                <li>All data is stored in this browser's <code>localStorage</code> and is <strong>not encrypted</strong>.</li>
+                <li>Data is not automatically synchronised across devices; use JSON backups (stored privately) to transfer manually.</li>
+                <li>This static edition does not connect directly to bank accounts and has no user authentication.</li>
+                <li>Secure multi-device sync requires a separately hosted backend and authenticated database.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- First-Visit Welcome Modal -->
+  <div class="modal-backdrop" id="welcomeModal">
+    <div class="modal-card">
+      <h2 style="font-size:20px;font-weight:700;">Welcome to Pocket Flow</h2>
+      <p style="font-size:13.5px;color:var(--text-secondary);margin-top:6px;">
+        Pre-configured for <strong>India (INR ₹)</strong>, <strong>multi-account tracking</strong>, and the <strong>Sand</strong> theme. Choose how you want to start:
+      </p>
+      <div class="welcome-grid">
+        <button class="welcome-option" id="welcomeDemoBtn">
+          <h3>1. Explore with Demo Data</h3>
+          <p>Loads clearly labeled fictional INR transactions so you can test charts, budgets, and insights immediately.</p>
+        </button>
+        <button class="welcome-option" id="welcomeCleanBtn">
+          <h3>2. Clean Workspace</h3>
+          <p>Starts with an empty ledger ready for your own manual income, expenses, and transfers.</p>
+        </button>
+        <button class="welcome-option" id="welcomeCsvBtn">
+          <h3>3. Import a CSV Statement</h3>
+          <p>Jumps straight to the CSV mapping wizard to upload your bank statement.</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 id="confirmModalTitle" style="font-size:16px;font-weight:700;">Confirm Action</h3>
+      <p id="confirmModalMsg" style="font-size:13.5px;color:var(--text-secondary);margin:10px 0 18px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-secondary" id="confirmModalCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirmModalOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="app.js"></script>
+</body>
+</html>
